@@ -29,11 +29,26 @@ ZKRS = [
     ("lift_rv32im_v2_povw_" + str(po2))
     for po2 in range(14, 25)
 ] + [
+    "lift_rv32im_v2_20_keccak_14",
+    "lift_rv32im_v2_20_keccak_15",
+    "lift_rv32im_v2_20_keccak_16",
+    "lift_rv32im_v2_20_keccak_17",
+    "lift_rv32im_v2_20_keccak_18",
+    "lift_rv32im_v2_21_keccak_14",
+    "lift_rv32im_v2_21_keccak_15",
+    "lift_rv32im_v2_21_keccak_16",
+    "lift_rv32im_v2_21_keccak_17",
+    "lift_rv32im_v2_21_keccak_18",
     "test_recursion_circuit",
     "join",
     "join_povw",
     "join_unwrap_povw",
     "resolve",
+    "resolve_keccak_14",
+    "resolve_keccak_15",
+    "resolve_keccak_16",
+    "resolve_keccak_17",
+    "resolve_keccak_18",
     "resolve_povw",
     "resolve_unwrap_povw",
     "identity",
@@ -58,10 +73,14 @@ cc_binary(
         name = "gen_" + zkr,
         bin = ":gen_predicates_gen",
         outs = [zkr + ".zkr"],
-        data = ["//zirgen/circuit/rv32im/v2/dsl:validity.ir"],
+        data = [
+            "//zirgen/circuit/keccak:validity.ir",
+            "//zirgen/circuit/rv32im/v2/dsl:validity.ir",
+        ],
         extra_args = [
             "--predicate=" + zkr,
             "--emit-zkr-debug=false",
+            "--keccak-ir=$(location //zirgen/circuit/keccak:validity.ir)",
             "--rv32im-v2-ir=$(location //zirgen/circuit/rv32im/v2/dsl:validity.ir)",
         ],
     )
