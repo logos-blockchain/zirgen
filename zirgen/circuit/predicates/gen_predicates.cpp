@@ -26,6 +26,11 @@ using namespace zirgen::predicates;
 using Zll::DigestKind;
 namespace cl = llvm::cl;
 
+static cl::opt<std::string> predicate("predicate", cl::desc("Emit a single named predicate"));
+static bool selected(const std::string& name) {
+  return predicate.empty() || name == predicate.getValue();
+}
+
 VerifyInfo
 verifyAndValidate(DigestVal root, ReadIopVal seal, size_t po2, const CircuitInterface& circuit) {
   auto info = zirgen::verify::verify(seal, po2, circuit);
@@ -91,6 +96,8 @@ template <typename T> static void writeOutObj(Buffer out, T outData) {
 void addRv32imV2Lift(Module& module, const std::string name, const std::string& irPath) {
   auto circuit = getInterfaceZirgen(module.getModule().getContext(), irPath);
   for (size_t po2 = 14; po2 < 25; ++po2) {
+    if (!selected(name + "_" + std::to_string(po2)))
+      continue;
     module.addFunc<3>(name + "_" + std::to_string(po2),
                       {gbuf(recursion::kOutSize), ioparg(), ioparg()},
                       [&](Buffer out, ReadIopVal rootIop, ReadIopVal seal) {
@@ -107,6 +114,8 @@ void addRv32imV2Lift(Module& module, const std::string name, const std::string& 
 void addRv32imV2LiftPovw(Module& module, const std::string name, const std::string& irPath) {
   auto circuit = getInterfaceZirgen(module.getModule().getContext(), irPath);
   for (size_t po2 = 14; po2 < 25; ++po2) {
+    if (!selected(name + "_" + std::to_string(po2)))
+      continue;
     module.addFunc<3>(name + "_" + std::to_string(po2),
                       {gbuf(recursion::kOutSize), ioparg(), ioparg()},
                       [&](Buffer out, ReadIopVal rootIop, ReadIopVal seal) {
@@ -123,6 +132,8 @@ void addRv32imV2LiftPovw(Module& module, const std::string name, const std::stri
 
 template <typename Claim, typename Func>
 void addJoin(Module& module, const std::string& name, Func func) {
+  if (!selected(name))
+    return;
   module.addFunc<4>(name,
                     {gbuf(recursion::kOutSize), ioparg(), ioparg(), ioparg()},
                     [&](Buffer out, ReadIopVal rootIop, ReadIopVal in1, ReadIopVal in2) {
@@ -138,6 +149,8 @@ void addJoin(Module& module, const std::string& name, Func func) {
 
 template <typename Claim, typename Func>
 void addResolve(Module& module, const std::string& name, Func func) {
+  if (!selected(name))
+    return;
   module.addFunc<6>(name,
                     {gbuf(recursion::kOutSize), ioparg(), ioparg(), ioparg(), ioparg(), ioparg()},
                     [&](Buffer out,
@@ -166,6 +179,8 @@ void addResolve(Module& module, const std::string& name, Func func) {
 
 template <typename Claim, typename Func>
 void addUnary(Module& module, const std::string& name, Func func) {
+  if (!selected(name))
+    return;
   module.addFunc<3>(name,
                     {gbuf(recursion::kOutSize), ioparg(), ioparg()},
                     [&](Buffer out, ReadIopVal rootIop, ReadIopVal in) {
@@ -179,6 +194,8 @@ void addUnary(Module& module, const std::string& name, Func func) {
 }
 
 template <typename Func> void addUnion(Module& module, const std::string& name, Func func) {
+  if (!selected(name))
+    return;
   module.addFunc<4>(name,
                     {gbuf(recursion::kOutSize), ioparg(), ioparg(), ioparg()},
                     [&](Buffer out, ReadIopVal rootIop, ReadIopVal leftIop, ReadIopVal rightIop) {
@@ -208,18 +225,20 @@ int main(int argc, char* argv[]) {
   llvm::cl::ParseCommandLineOptions(argc, argv, "gen_predicates edsl");
 
   Module module;
-  module.addFunc<2>("test_recursion_circuit",
-                    {gbuf(recursion::kOutSize), ioparg()},
-                    [&](Buffer out, ReadIopVal iop) {
-                      auto hashes = iop.readDigests(2);
+  if (selected("test_recursion_circuit")) {
+    module.addFunc<2>("test_recursion_circuit",
+                      {gbuf(recursion::kOutSize), ioparg()},
+                      [&](Buffer out, ReadIopVal iop) {
+                        auto hashes = iop.readDigests(2);
 
-                      auto folded = fold(hashes[0], hashes[1]);
-                      auto claim = taggedStruct("risc0.TestRecursionCircuit", {folded}, {});
+                        auto folded = fold(hashes[0], hashes[1]);
+                        auto claim = taggedStruct("risc0.TestRecursionCircuit", {folded}, {});
 
-                      // Test folding together the two input digests.
-                      out.setDigest(0, hashes[0], "root");
-                      out.setDigest(1, claim, "claim");
-                    });
+                        // Test folding together the two input digests.
+                        out.setDigest(0, hashes[0], "root");
+                        out.setDigest(1, claim, "claim");
+                      });
+  }
 
   addRv32imV2Lift(module, "lift_rv32im_v2", rv32imV2IR.getValue());
   addRv32imV2LiftPovw(module, "lift_rv32im_v2_povw", rv32imV2IR.getValue());

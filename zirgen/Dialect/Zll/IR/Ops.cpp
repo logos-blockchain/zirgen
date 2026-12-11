@@ -543,8 +543,11 @@ LogicalResult FromDigestOp::evaluate(Interpreter& interp,
 LogicalResult HashFoldOp::evaluate(Interpreter& interp,
                                    llvm::ArrayRef<zirgen::Zll::InterpVal*> outs,
                                    EvalAdaptor& adaptor) {
-  outs[0]->setDigest(
-      interp.getHashSuite().hashPair(adaptor.getLhs()->getDigest(), adaptor.getRhs()->getDigest()));
+  auto lhs = adaptor.getLhs()->getDigest();
+  auto rhs = adaptor.getRhs()->getDigest();
+  auto kind = cast<DigestType>(getOut().getType()).getKind();
+  outs[0]->setDigest(kind == DigestKind::Sha256 ? shaHashPair(lhs, rhs)
+                                                : interp.getHashSuite().hashPair(lhs, rhs));
   return success();
 }
 

@@ -23,10 +23,14 @@ using namespace zirgen::predicates;
 
 namespace cl = llvm::cl;
 
+static cl::opt<unsigned> liftPo2("lift-po2", cl::desc("Emit one Keccak lift height"));
+
 template <typename Func>
 void addZirgenLift(Module& module, const std::string name, const std::string path, Func func) {
   auto circuit = getInterfaceZirgen(module.getModule().getContext(), path);
   for (size_t po2 = 14; po2 < 19; ++po2) {
+    if (liftPo2 && po2 != liftPo2)
+      continue;
     size_t totalCycles = 1 << po2;
     module.addFunc<3>(name + "_" + std::to_string(po2),
                       {gbuf(recursion::kOutSize), ioparg(), ioparg()},

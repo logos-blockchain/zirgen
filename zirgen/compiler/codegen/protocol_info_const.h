@@ -27,7 +27,7 @@ const uint32_t PROTOCOL_INFO_LEN = 16;
 // NOTE: Length of the array is +1 for the null terminator.
 typedef std::array<char, PROTOCOL_INFO_LEN + 1> ProtocolInfo;
 
-const ProtocolInfo PROOF_SYSTEM_INFO = {"RISC0_STARK:v1__"};
+const ProtocolInfo PROOF_SYSTEM_INFO = {"RISC0_STARK:lez2"};
 
 const ProtocolInfo RECURSION_CIRCUIT_INFO = {"RECURSION:rev1v1"};
 

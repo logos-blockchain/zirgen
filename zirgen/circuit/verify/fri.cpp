@@ -16,8 +16,47 @@
 
 #include "zirgen/circuit/verify/merkle.h"
 #include "zirgen/circuit/verify/poly.h"
+#include "zirgen/compiler/zkp/baby_bear.h"
 
 namespace zirgen::verify {
+
+void verifyPow(ReadIopVal& iop, size_t bits) {
+  if (bits == 0)
+    return;
+  assert(bits <= 32);
+  // The native transcript hashes raw Montgomery words as little-endian bytes.
+  std::vector<Val> seed;
+  for (size_t i = 0; i < 8; ++i) {
+    Val raw = iop.rngBaseVal() * kBabyBearToMontgomery;
+    Val lo = raw & 0xffff;
+    seed.push_back(lo);
+    seed.push_back((raw - lo) / 65536);
+  }
+  auto halves = iop.readBaseVals(2);
+  for (auto& half : halves) {
+    half = half * kBabyBearToMontgomery;
+    eq(half, half & 0xffff);
+  }
+  // Both SHA digests together encode the single padded SHA-256 block.
+  std::vector<Val> tail(16, Val(0));
+  tail[0] = halves[0];
+  tail[1] = halves[1];
+  tail[2] = Val(0x80);
+  tail[15] = Val(0x2001); // 288 bits, encoded big-endian
+  auto digest = fold(intoDigest(seed, Zll::DigestKind::Sha256),
+                     intoDigest(tail, Zll::DigestKind::Sha256));
+  auto out = fromDigest(digest, 16);
+  for (size_t byte = 0; byte * 8 < bits; ++byte) {
+    size_t n = std::min(size_t(8), bits - byte * 8);
+    uint32_t mask = ((0xff << (8 - n)) & 0xff) << (8 * (byte % 2));
+    eqz(out[byte / 2] & mask);
+  }
+  // Eight digest words, each represented as two u16s for a SHA transcript.
+  std::vector<Val> nonceDigest(16, Val(0));
+  nonceDigest[0] = halves[0];
+  nonceDigest[2] = halves[1];
+  iop.commit(intoDigest(nonceDigest));
+}
 
 void rev_butterfly(Val* io, size_t po2) {
   if (po2 == 0)
@@ -94,8 +133,10 @@ struct VerifyRoundInfo {
 
   VerifyRoundInfo(ReadIopVal& iop, size_t inDomain)
       : domain(inDomain / kFriFold)
-      , merkle("fri", iop, domain, kFriFold, kQueries, /*useExtension=*/true)
-      , mix(iop.rngExtVal()) {}
+      , merkle("fri", iop, domain, kFriFold, kQueries, /*useExtension=*/true) {
+    verifyPow(iop, kGrindFriFoldBits);
+    mix = iop.rngExtVal();
+  }
 
   void verifyQuery(ReadIopVal& iop, Val* pos, Val* goal) const {
     // Compute which group we are in
@@ -130,6 +171,7 @@ void friVerify(ReadIopVal& iop, size_t deg, InnerVerify inner) {
   std::vector<Val> finalCoeffs = iop.readExtVals(deg);
   auto digest = hash(finalCoeffs);
   iop.commit(digest);
+  verifyPow(iop, kGrindQueryBits);
   // Get the generator for the final polynomial evaluations
   Val gen = kRouFwd[log2Ceil(domain)];
   // Do queries

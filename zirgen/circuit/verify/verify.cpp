@@ -91,6 +91,7 @@ VerifyInfo verify(ReadIopVal& iop, size_t po2, const CircuitInterface& circuit) 
   verifyInfo.codeRoot = codeMerkle.getRoot();
 
   // Generate accum mixing data
+  verifyPow(iop, kGrindLookupBits);
   std::vector<Val> accumMix;
   for (size_t i = 0; i < circuit.mix_size(); i++) {
     accumMix.push_back(iop.rngBaseVal());
@@ -100,12 +101,14 @@ VerifyInfo verify(ReadIopVal& iop, size_t po2, const CircuitInterface& circuit) 
   MerkleTreeVerifier accumMerkle("accum", iop, domain, accumSize, kQueries);
 
   // Set the Fiat-Shamir parameter for mixing constraint polynomials
+  verifyPow(iop, kGrindPolyMixBits);
   Val polyMix = dbg("polyMix: %u", iop.rngExtVal());
 
   // Read check merkle root
   MerkleTreeVerifier checkMerkle("check", iop, domain, kCheckSize, kQueries);
 
   // Pick a random place to check the polynomial constaints at
+  verifyPow(iop, kGrindDeepBits);
   Val Z = iop.rngExtVal();
   if (kDebug)
     XLOG("Z: %u", Z);
@@ -153,6 +156,7 @@ VerifyInfo verify(ReadIopVal& iop, size_t po2, const CircuitInterface& circuit) 
   eq(check, result);
 
   // Set the Fiat-Shamir parameter for mixing DEEP polynomials (U)
+  verifyPow(iop, kGrindFriMixBits);
   Val mix = iop.rngExtVal();
 
   // Make the mixed U polynomials

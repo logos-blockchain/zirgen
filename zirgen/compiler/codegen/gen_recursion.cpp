@@ -29,6 +29,10 @@ namespace zirgen {
 
 namespace {
 
+llvm::cl::opt<bool> emitZkrDebug("emit-zkr-debug",
+                                 llvm::cl::desc("Write instruction source locations"),
+                                 llvm::cl::init(true));
+
 class EmitRecursionPass : public impl::EmitRecursionBase<EmitRecursionPass> {
 public:
   EmitRecursionPass() = default;
@@ -60,6 +64,9 @@ void emitRecursion(const std::string& path, func::FuncOp func, recursion::Encode
   llvm::DenseMap<Value, uint64_t> toId;
   auto encoded = recursion::encode(recursion::HashType::POSEIDON2, &func.front(), &toId, stats);
   ofs->write(reinterpret_cast<const char*>(encoded.data()), encoded.size() * sizeof(uint32_t));
+
+  if (!emitZkrDebug)
+    return;
 
   std::map<uint64_t, mlir::Location> locs;
   for (const auto& elem : toId) {

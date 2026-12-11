@@ -18,6 +18,9 @@
 
 #include "zirgen/circuit/recursion/test/AB.h"
 
+#include "zirgen/circuit/verify/fri.h"
+#include "zirgen/compiler/zkp/baby_bear.h"
+
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
@@ -55,6 +58,22 @@ TEST(RECURSION, IopAB) {
     iop.commit(digest3);
     out[0] = iop.rngBaseVal() * 17 + iop.rngBits(23);
   });
+}
+
+TEST(RECURSION, LezPowTranscript) {
+  doAB(HashType::POSEIDON2, {{1, 2, 3, 4, 5, 6, 7, 8, 24830, 13}},
+       [&](Buffer out, ReadIopVal iop) {
+         iop.commit(iop.readDigests(1)[0]);
+         verify::verifyPow(iop, 20);
+         std::array<uint32_t, 4> next = {1939072093, 435284316, 614264803, 1509554673};
+         Val sum(0);
+         for (size_t i = 0; i < next.size(); ++i) {
+           Val raw = iop.rngBaseVal() * kBabyBearToMontgomery;
+           eq(raw, next[i]);
+           sum = sum + raw;
+         }
+         out[0] = sum;
+       });
 }
 
 TEST(RECURSION, IopABMixed) {

@@ -26,7 +26,13 @@ constexpr size_t kBlockSize = kDigestWords * 2;
 constexpr size_t kDigestBytes = kDigestWords * kWordSize;
 
 // zkp parameters
-constexpr size_t kQueries = 50;    // TODO bits of TODO security
+constexpr size_t kQueries = 136;
+constexpr size_t kGrindLookupBits = 16;
+constexpr size_t kGrindPolyMixBits = 0;
+constexpr size_t kGrindDeepBits = 13;
+constexpr size_t kGrindFriMixBits = 20;
+constexpr size_t kGrindFriFoldBits = 10;
+constexpr size_t kGrindQueryBits = 20;
 constexpr size_t kZKCycles = 1994; // TODO: would be nice to calculate this in code
 
 } // namespace zirgen

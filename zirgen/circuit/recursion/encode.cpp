@@ -768,7 +768,8 @@ struct Instructions {
           }
         })
         .Case<HashFoldOp>([&](HashFoldOp op) {
-          if (hashType == HashType::SHA256) {
+          auto kind = cast<DigestType>(op.getOut().getType()).getKind();
+          if (kind == DigestKind::Sha256 || hashType == HashType::SHA256) {
             toId[op.getOut()] = doShaFold(toId[op.getLhs()], toId[op.getRhs()]);
           } else if (hashType == HashType::POSEIDON2) {
             toId[op.getOut()] = doPoseidon2Fold(toId[op.getLhs()], toId[op.getRhs()]);

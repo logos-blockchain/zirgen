@@ -45,6 +45,9 @@ static constexpr uint32_t kRouRev[] = {
     704606912,  95395244,   15672543,   647517488,  584175179,  137728885,  749463956,
 };
 
+// Consume a grinding nonce and bind it to the transcript before the next challenge.
+void verifyPow(ReadIopVal& iop, size_t bits);
+
 Val fold_eval(const std::vector<Val>& values, Val x);
 
 using InnerVerify = std::function<Val(ReadIopVal& iop, Val idx)>;

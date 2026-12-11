@@ -41,16 +41,36 @@ ZKRS = [
     "union",
 ]
 
-build_circuit(
-    name = "gen_predicates",
+cc_binary(
+    name = "gen_predicates_gen",
     srcs = ["gen_predicates.cpp"],
-    outs = [fn for zkr in ZKRS for fn in [
-        zkr + ".zkr",
-        zkr + ".zkr.dbg",
-    ]],
-    data = ["//zirgen/circuit/rv32im/v2/dsl:validity.ir"],
-    extra_args = ["--rv32im-v2-ir=$(location //zirgen/circuit/rv32im/v2/dsl:validity.ir)"],
-    deps = [":lib"],
+    deps = [
+        ":lib",
+        "//zirgen/compiler/codegen",
+        "//zirgen/compiler/edsl",
+    ],
+)
+
+# Each verifier is large. Build one MLIR module per output so peak memory is
+# independent of the number of supported segment heights.
+[
+    build_circuit(
+        name = "gen_" + zkr,
+        bin = ":gen_predicates_gen",
+        outs = [zkr + ".zkr"],
+        data = ["//zirgen/circuit/rv32im/v2/dsl:validity.ir"],
+        extra_args = [
+            "--predicate=" + zkr,
+            "--emit-zkr-debug=false",
+            "--rv32im-v2-ir=$(location //zirgen/circuit/rv32im/v2/dsl:validity.ir)",
+        ],
+    )
+    for zkr in ZKRS
+]
+
+filegroup(
+    name = "gen_predicates",
+    srcs = [zkr + ".zkr" for zkr in ZKRS],
 )
 
 pkg_zip(

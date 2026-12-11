@@ -75,15 +75,34 @@ build_circuit(
 
 ZKRS = [("keccak_lift_" + str(po2)) for po2 in range(14, 19)]
 
-build_circuit(
-    name = "predicates",
+cc_binary(
+    name = "predicates_gen",
     srcs = ["predicates.cpp"],
-    outs = [fn for zkr in ZKRS for fn in [
-        zkr + ".zkr",
-    ]],
-    data = ["@zirgen//zirgen/circuit/keccak:validity.ir"],
-    extra_args = ["--keccak-ir=$(location :validity.ir)"],
-    deps = ["//zirgen/circuit/predicates:lib"],
+    deps = [
+        "//zirgen/circuit/predicates:lib",
+        "//zirgen/compiler/codegen",
+        "//zirgen/compiler/edsl",
+    ],
+)
+
+[
+    build_circuit(
+        name = "gen_keccak_lift_" + str(po2),
+        bin = ":predicates_gen",
+        outs = ["keccak_lift_" + str(po2) + ".zkr"],
+        data = [":validity.ir"],
+        extra_args = [
+            "--keccak-ir=$(location :validity.ir)",
+            "--lift-po2=" + str(po2),
+            "--emit-zkr-debug=false",
+        ],
+    )
+    for po2 in range(14, 19)
+]
+
+filegroup(
+    name = "predicates",
+    srcs = [zkr + ".zkr" for zkr in ZKRS],
 )
 
 filegroup(
