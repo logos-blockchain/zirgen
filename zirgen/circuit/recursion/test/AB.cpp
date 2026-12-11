@@ -61,19 +61,33 @@ TEST(RECURSION, IopAB) {
 }
 
 TEST(RECURSION, LezPowTranscript) {
-  doAB(HashType::POSEIDON2, {{1, 2, 3, 4, 5, 6, 7, 8, 24830, 13}},
-       [&](Buffer out, ReadIopVal iop) {
-         iop.commit(iop.readDigests(1)[0]);
-         verify::verifyPow(iop, 20);
-         std::array<uint32_t, 4> next = {1939072093, 435284316, 614264803, 1509554673};
-         Val sum(0);
-         for (size_t i = 0; i < next.size(); ++i) {
-           Val raw = iop.rngBaseVal() * kBabyBearToMontgomery;
-           eq(raw, next[i]);
-           sum = sum + raw;
-         }
-         out[0] = sum;
-       });
+  // A grind at each height of the schedule from one transcript: the nonce halves, then the next
+  // challenge. The native transcript tests check the same vectors.
+  struct Vector {
+    size_t bits;
+    uint32_t lo;
+    uint32_t hi;
+    std::array<uint32_t, 4> next;
+  };
+  for (const Vector& v : std::vector<Vector>{
+           {10, 819, 0, {898837937, 1106143056, 365598287, 1352772543}},
+           {13, 6628, 0, {1078585438, 931231116, 271290803, 1856979312}},
+           {16, 21585, 0, {1915126297, 860940747, 216591799, 1581377764}},
+           {20, 24830, 13, {1939072093, 435284316, 614264803, 1509554673}},
+       }) {
+    doAB(HashType::POSEIDON2, {{1, 2, 3, 4, 5, 6, 7, 8, v.lo, v.hi}},
+         [&](Buffer out, ReadIopVal iop) {
+           iop.commit(iop.readDigests(1)[0]);
+           verify::verifyPow(iop, v.bits);
+           Val sum(0);
+           for (size_t i = 0; i < v.next.size(); ++i) {
+             Val raw = iop.rngBaseVal() * kBabyBearToMontgomery;
+             eq(raw, v.next[i]);
+             sum = sum + raw;
+           }
+           out[0] = sum;
+         });
+  }
 }
 
 TEST(RECURSION, IopABMixed) {
